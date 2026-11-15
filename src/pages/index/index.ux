@@ -1,0 +1,717 @@
+<template>
+  <div class="page">
+    <list class="feed" bounces="true">
+      <list-item class="top-safe" type="safe-top"><text> </text></list-item>
+      <list-item if="{{screen === 'loading' || screen === 'loadError'}}" class="text-screen" type="load-status">
+        <text if="{{screen === 'loading'}}" class="detail">正在读取本地存档</text>
+        <text if="{{screen === 'loadError'}}" class="noticeText">{{storageError}}</text>
+        <input if="{{screen === 'loadError'}}" class="nav" type="button" value="重新读取存档" onclick="retryLoad" />
+      </list-item>
+      <list-item if="{{!riskVisible && screen === 'home'}}" class="heading" type="heading">
+        <text class="eyebrow">模拟行情 · 虚拟资金</text>
+        <text class="pair">{{pair}}</text>
+        <text class="quote">{{quote}}</text>
+        <div class="chart"><div for="{{chartBars}}" class="{{$item.css}}"></div></div>
+        <text if="{{latestNews}}" class="detail">模拟新闻 · {{latestNews}}</text>
+      </list-item>
+      <list-item if="{{!riskVisible && screen === 'home'}}" class="nav-row" type="navigation">
+        <input class="nav" type="button" value="{{modeLabel}}" onclick="selectMode" />
+        <input class="nav" type="button" value="切换品种" onclick="nextPair" />
+        <input class="nav" type="button" value="切换事件序列" onclick="nextBattle" />
+        <input class="nav" type="button" value="持仓与明细" onclick="showPositions" />
+        <input class="nav" type="button" value="本地记录" onclick="showRecords" />
+        <input class="nav" type="button" value="玩法说明" onclick="showTutorial" />
+        <input class="nav" type="button" value="本地成就" onclick="showAchievements" />
+        <input class="nav" type="button" value="模式设置" onclick="showSettings" />
+        <input if="{{screen !== 'home'}}" class="nav" type="button" value="返回行情" onclick="goHome" />
+        <text if="{{screen !== 'home'}}" class="detail">{{screenBody}}</text>
+        <text if="{{mode === 'battle'}}" class="detail">模拟序列 · 非历史价格</text>
+        <text if="{{mode === 'battle'}}" class="detail">{{battleDate}} · {{battlePeriod}}</text>
+        <text if="{{mode === 'battle'}}" class="detail">{{battleNews}}</text>
+        <text if="{{mode === 'battle'}}" class="detail">回放位置 0 至 {{battleLastIndex}}</text>
+        <input if="{{mode === 'battle'}}" class="nav" type="number" value="{{battleTarget}}" onchange="changeBattleIndex" />
+        <input if="{{mode === 'battle'}}" class="nav" type="button" value="定位至输入位置" onclick="seekBattleIndex" />
+        <input if="{{mode === 'battle'}}" class="nav" type="button" value="下一步回放" onclick="stepReplay" />
+        <input if="{{mode === 'battle'}}" class="nav" type="button" value="向前定位七日" onclick="seekForward" />
+        <input if="{{mode === 'battle'}}" class="nav" type="button" value="向后定位七日" onclick="seekBackward" />
+        <input if="{{mode === 'battle'}}" class="nav" type="button" value="{{playbackLabel}}" onclick="togglePlayback" />
+        <input if="{{mode === 'battle'}}" class="nav" type="button" value="日线" onclick="setDay" />
+        <input if="{{mode === 'battle'}}" class="nav" type="button" value="周线" onclick="setWeek" />
+        <input if="{{mode === 'battle'}}" class="nav" type="button" value="月线" onclick="setMonth" />
+        <input if="{{mode === 'challenge' && challengeActive}}" class="nav" type="button" value="结束本局" onclick="retireChallenge" />
+        <input if="{{mode === 'challenge' && !challengeActive}}" class="nav" type="button" value="开始本地挑战" onclick="startChallenge" />
+        <text if="{{mode === 'challenge'}}" class="detail">本地挑战 · 已用 {{challengeAttempts}} / 3 · 禁止借款</text>
+      </list-item>
+      <list-item if="{{screen === 'positions' && !riskVisible}}" class="text-screen" type="position-header">
+        <text class="detail">持仓列表 · 共 {{positionCount}} 项</text>
+        <input class="nav" type="button" value="返回行情" onclick="goHome" />
+      </list-item>
+      <list-item for="{{positionItems}}" if="{{screen === 'positions' && !riskVisible}}" class="text-screen" type="position-item">
+        <input class="nav" type="button" value="{{$item.label}}" onclick="selectPosition($idx)" />
+      </list-item>
+      <list-item if="{{screen === 'positionDetail' && !riskVisible}}" class="detail-row" type="position-detail">
+        <text class="detail">{{positionDetail}}</text>
+        <text class="detail">现金补仓金额 ${{positionMarginAmount}}</text>
+        <input if="{{hasPosition}}" class="nav" type="number" value="{{positionMarginAmount}}" onchange="changePositionMargin" />
+        <input if="{{hasPosition}}" class="nav" type="button" value="追加保证金" onclick="addPositionMargin" />
+        <input if="{{hasMultiplePositions}}" class="nav" type="button" value="下一持仓" onclick="nextPosition" />
+        <input if="{{hasPosition}}" class="nav" type="button" value="平仓此持仓" onclick="closePosition" />
+        <input class="nav" type="button" value="返回持仓列表" onclick="backToPositions" />
+      </list-item>
+      <list-item if="{{screen === 'records' && !riskVisible}}" class="text-screen" type="record-header">
+        <text class="detail">本地记录 · 不排名</text>
+        <input class="nav" type="button" value="切换日期排序" onclick="toggleRecordSort" />
+        <input class="nav" type="button" value="返回行情" onclick="goHome" />
+      </list-item>
+      <list-item for="{{recordItems}}" if="{{screen === 'records' && !riskVisible}}" class="text-screen" type="record-item">
+        <text class="detail">{{$item.label}}</text>
+      </list-item>
+      <list-item if="{{screen === 'achievements' && !riskVisible}}" class="text-screen" type="achievement-header">
+        <text class="detail">本地成就 · 选择查看详情</text>
+        <input class="nav" type="button" value="返回行情" onclick="goHome" />
+      </list-item>
+      <list-item for="{{achievementItems}}" if="{{screen === 'achievements' && !riskVisible}}" class="text-screen" type="achievement-item">
+        <input class="nav" type="button" value="{{$item.label}}" onclick="selectAchievement($idx)" />
+      </list-item>
+      <list-item if="{{screen === 'achievementDetail' && !riskVisible}}" class="text-screen" type="achievement-detail">
+        <text class="detail">{{screenBody}}</text>
+        <input class="nav" type="button" value="返回成就列表" onclick="backToAchievements" />
+      </list-item>
+      <list-item if="{{screen === 'tutorial' && !riskVisible}}" class="text-screen" type="tutorial-header">
+        <text class="detail">离线玩法说明</text>
+        <input class="nav" type="button" value="返回行情" onclick="goHome" />
+      </list-item>
+      <list-item for="{{tutorialItems}}" if="{{screen === 'tutorial' && !riskVisible}}" class="text-screen" type="tutorial-item">
+        <text class="detail">{{$item.label}}</text>
+      </list-item>
+      <list-item if="{{screen === 'settings' && !riskVisible}}" class="text-screen" type="text-screen">
+        <text class="detail">{{screenLabel}}</text>
+        <text class="detail">{{screenBody}}</text>
+        <input if="{{screen === 'settings'}}" class="nav" type="button" value="{{newsToggleLabel}}" onclick="toggleNews" />
+        <input if="{{screen === 'settings'}}" class="nav" type="button" value="{{newsFrequencyLabel}}" onclick="cycleNewsFrequency" />
+        <input class="nav" type="button" value="返回行情" onclick="goHome" />
+      </list-item>
+      <list-item if="{{screen === 'challengeLobby' && !riskVisible}}" class="text-screen" type="challenge-lobby">
+        <text class="detail">本地挑战 · 已用 {{challengeAttempts}} / 3 · 禁止借款</text>
+        <input class="nav" type="button" value="开始或恢复本地挑战" onclick="startChallenge" />
+        <input class="nav" type="button" value="切换模式" onclick="selectMode" />
+      </list-item>
+      <list-item if="{{screen === 'battlePicker' && !riskVisible}}" class="picker-row" type="battle-picker">
+        <text class="detail">模拟序列 · 非历史价格</text>
+        <input class="nav" type="button" value="瑞郎事件 2015" onclick="pickFranc" />
+        <input class="nav" type="button" value="英国公投 2016" onclick="pickBrexit" />
+        <input class="nav" type="button" value="欧元事件 2022" onclick="pickEuro" />
+        <input class="nav" type="button" value="日元事件 2022" onclick="pickYen" />
+        <input class="nav" type="button" value="返回行情" onclick="goHome" />
+      </list-item>
+      <list-item if="{{riskVisible}}" class="risk-row" type="risk">
+        <text class="noticeText">风险提示 · 建议修复 ${{suggestedAmount}}</text>
+        <text class="detail">修复金额 ${{repairAmount}}</text>
+        <input class="nav" type="number" value="{{repairAmount}}" onchange="changeRepairAmount" />
+        <input class="nav" type="button" value="修复金额 + $1" onclick="increaseRepair" />
+        <input class="nav" type="button" value="修复金额 − $1" onclick="decreaseRepair" />
+        <input if="{{riskVisible}}" class="nav" type="button" value="自有现金修复" onclick="repairCash" />
+        <input if="{{riskVisible && mode !== 'challenge'}}" class="nav" type="button" value="借款修复" onclick="repairBorrow" />
+        <input if="{{riskVisible}}" class="nav" type="button" value="暂不修复" onclick="dismissRisk" />
+      </list-item>
+      <list-item if="{{!riskVisible && screen === 'home'}}" class="balance" type="balance">
+        <div class="balance-card">
+          <text class="eyebrow">虚拟余额 · 可用</text>
+          <text class="money">${{cash}}</text>
+          <text class="detail">虚拟权益 ${{equityValue}}</text>
+        <text class="margin-chip">可用现金 ${{margin}}</text>
+        </div>
+      </list-item>
+      <list-item if="{{hasPosition && !riskVisible && screen === 'home'}}" class="position" type="position">
+        <div class="position-card">
+          <text class="eyebrow">当前持仓 · {{direction}}</text>
+          <text class="leverage">{{leverage}}</text>
+          <text class="pnl">盈亏 {{pnlText}}</text>
+          <text class="detail">入场价 {{entry}}</text>
+        </div>
+        <input if="{{hasMultiplePositions}}" class="nav" type="button" value="下一持仓 · {{positionIndex}}/{{positionCount}}" onclick="nextPosition" />
+        <input class="action close" type="button" value="平仓" onclick="closePosition" />
+      </list-item>
+      <list-item if="{{!riskVisible && screen === 'home'}}" class="order-settings" type="order-settings">
+        <text class="detail">保证金 ${{orderMargin}} · 杠杆 {{orderLeverage}}×</text>
+        <input class="nav" type="button" value="保证金 + $10" onclick="increaseMargin" />
+        <input class="nav" type="button" value="保证金 − $10" onclick="decreaseMargin" />
+        <input class="nav" type="button" value="杠杆 + 1" onclick="increaseLeverage" />
+        <input class="nav" type="button" value="杠杆 − 1" onclick="decreaseLeverage" />
+        <text if="{{confirmingOrder}}" class="detail">{{orderSummary}}</text>
+        <input if="{{confirmingOrder}}" class="nav" type="button" value="确认虚拟开仓" onclick="confirmOrder" />
+        <input if="{{confirmingOrder}}" class="nav" type="button" value="取消开仓" onclick="cancelOrder" />
+      </list-item>
+      <list-item if="{{!riskVisible && screen === 'home'}}" class="loan-settings" type="loan-settings">
+        <text class="detail">虚拟欠款 ${{debt}} · 操作 ${{loanAmount}}</text>
+        <input class="nav" type="number" value="{{loanAmount}}" onchange="changeLoanAmount" />
+        <input class="nav" type="button" value="金额 + $1000" onclick="increaseLoan" />
+        <input class="nav" type="button" value="金额 − $1000" onclick="decreaseLoan" />
+        <input if="{{mode !== 'challenge'}}" class="nav" type="button" value="借入虚拟资金" onclick="borrowCash" />
+        <input if="{{mode !== 'challenge'}}" class="nav" type="button" value="偿还虚拟欠款" onclick="repayCash" />
+      </list-item>
+      <list-item if="{{!riskVisible && screen === 'home'}}" class="actions" type="actions">
+        <text class="leverage">虚拟订单 · 可建立多个持仓</text>
+        <input class="action long" type="button" value="做多 · 买入" onclick="openLong" />
+        <input class="action short" type="button" value="做空 · 卖出" onclick="openShort" />
+      </list-item>
+      <list-item class="notice" type="notice">
+        <text class="noticeText">{{notice}}</text>
+      </list-item>
+      <list-item if="{{!confirmingReset && !riskVisible && screen === 'home'}}" class="reset-row reset-normal" type="reset">
+        <input class="reset" type="button" value="重新开始" onclick="askReset" />
+      </list-item>
+      <list-item if="{{confirmingReset && !riskVisible && screen === 'home'}}" class="reset-row reset-confirm" type="confirm">
+        <text class="detail">放弃余额与持仓？</text>
+        <input class="action confirm" type="button" value="确认重置" onclick="confirmReset" />
+        <input class="reset" type="button" value="取消" onclick="cancelReset" />
+      </list-item>
+      <list-item class="footnote" type="footnote">
+        <text class="footnoteText">仅离线模拟 · 非真实汇率</text>
+      </list-item>
+      <list-item class="bottom-safe" type="safe-bottom"><text> </text></list-item>
+    </list>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 100%;
+    height: 520px;
+    background-color: #000000;
+  }
+  .feed {
+    width: 100%;
+    height: 520px;
+  }
+  .top-safe, .bottom-safe {
+    width: 100%;
+    height: 20dp;
+  }
+  .heading, .balance, .position, .actions, .notice, .reset-row, .footnote {
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-row { width: 100%; flex-direction: column; align-items: center; justify-content: center; min-height: 620dp; }
+  .risk-row { width: 100%; flex-direction: column; align-items: center; justify-content: center; min-height: 320dp; }
+  .picker-row { width: 100%; flex-direction: column; align-items: center; justify-content: center; min-height: 260dp; }
+  .detail-row { width: 100%; flex-direction: column; align-items: center; justify-content: center; min-height: 360dp; }
+  .text-screen { width: 100%; flex-direction: column; align-items: center; justify-content: center; min-height: 100dp; }
+  .order-settings { width: 100%; flex-direction: column; align-items: center; justify-content: center; min-height: 330dp; }
+  .loan-settings { width: 100%; flex-direction: column; align-items: center; justify-content: center; min-height: 270dp; }
+  .nav { width: 160px; height: 44dp; min-width: 44dp; min-height: 44dp; margin-left: 26px; margin-right: 26px; margin-top: 2dp; border-radius: 14px; background-color: #20242b; color: #ffffff; font-size: 12dp; }
+  .heading { min-height: 122px; }
+  .balance { min-height: 116dp; }
+  .position { min-height: 230dp; }
+  .actions { min-height: 124dp; }
+  .notice { min-height: 30px; }
+  .reset-normal { min-height: 64dp; }
+  .reset-confirm { min-height: 124dp; }
+  .footnote { min-height: 42px; }
+  text { color: #ffffff; text-align: center; }
+  .heading { text-align: center; }
+  .balance-card, .position-card {
+    width: 160px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+    background-color: #11151b;
+  }
+  .balance-card { min-height: 104dp; }
+  .position-card { min-height: 132dp; }
+  .eyebrow, .detail, .noticeText, .footnoteText { font-size: 12dp; }
+  .eyebrow, .footnoteText { color: #b8c0cc; }
+  .pair { font-size: 14dp; margin-top: 3px; }
+  .quote { font-size: 18dp; font-weight: bold; margin-top: 2px; }
+  .chart { width: 160px; height: 28px; flex-direction: row; align-items: flex-end; margin-top: 4px; }
+  .bar { width: 6px; margin-left: 1px; margin-right: 1px; background-color: #42d392; }
+  .bar-1 { height: 3px; }
+  .bar-2 { height: 6px; }
+  .bar-3 { height: 9px; }
+  .bar-4 { height: 12px; }
+  .bar-5 { height: 15px; }
+  .bar-6 { height: 18px; }
+  .bar-7 { height: 21px; }
+  .bar-8 { height: 24px; }
+  .money { font-size: 14dp; font-weight: bold; margin-top: 5px; }
+  .detail { color: #c0c7d2; margin-top: 4px; }
+  .leverage { font-size: 12dp; color: #c0c7d2; margin-top: 3px; }
+  .margin-chip {
+    font-size: 12dp;
+    color: #ffffff;
+    background-color: #20242b;
+    border-radius: 14px;
+    padding: 2px 8px;
+    margin-top: 4px;
+  }
+  .pnl { font-size: 14dp; font-weight: bold; margin-top: 6px; }
+  .action, .reset {
+    width: 160px;
+    height: 88px;
+    min-width: 88dp;
+    min-height: 44dp;
+    border-radius: 22px;
+    font-size: 14dp;
+    margin-top: 3dp;
+    margin-left: 26px;
+    margin-right: 26px;
+    color: #ffffff;
+  }
+  .long, .close, .confirm { background-color: #087f5b; }
+  .short { background-color: #9f343f; }
+  .reset { background-color: #20242b; }
+  .notice { background-color: #000000; }
+  .noticeText { color: #ffd166; }
+</style>
+
+<script>
+  import game from '../../common/game.js'
+  import chart from '../../common/chart.js'
+  import battles from '../../common/battles.js'
+  import random from '../../common/random.js'
+  import storage from '../../common/storage.js'
+  import platformStorage from '@system.storage'
+
+  function money(value) {
+    return (Math.round(value * 100) / 100).toFixed(2)
+  }
+
+  function price(value, pair) {
+    var definition = game.PAIRS.find(function (item) { return item[0] === pair })
+    return value.toFixed(definition ? definition[2] : 5)
+  }
+
+  function localDateKey(now) {
+    var local = new Date(now)
+    return local.getFullYear() + '-' + ('0' + (local.getMonth() + 1)).slice(-2) + '-' + ('0' + local.getDate()).slice(-2)
+  }
+
+  export default {
+    private: {
+      state: null,
+      pair: 'EUR/USD',
+      margin: '10000.00',
+      mode: 'sim',
+      modeLabel: '模式 · 模拟',
+      screen: 'loading',
+      screenLabel: '持仓 / 记录 / 教程',
+      screenBody: '',
+      latestNews: '',
+      newsToggleLabel: '隐藏新闻',
+      newsFrequencyLabel: '频率 · mid',
+      challengeActive: false,
+      challengeAttempts: 0,
+      battlePeriod: 'day',
+      battleDate: '',
+      battleNews: '',
+      battleTarget: 0,
+      battleLastIndex: 0,
+      playbackActive: false,
+      playbackLabel: '播放',
+      riskVisible: false,
+      suggestedAmount: '1.00',
+      repairAmount: 1,
+      riskPositionId: null,
+      quote: '1.09298',
+      cash: '10000.00',
+      equityValue: '10000.00',
+      debt: '0.00',
+      loanAmount: 1000,
+      chart: '▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄',
+      chartBars: [],
+      hasPosition: false,
+      positionCount: 0,
+      positionItems: [],
+      recordItems: [],
+      recordAscending: false,
+      achievementItems: [],
+      tutorialItems: [],
+      hasMultiplePositions: false,
+      positionIndex: 1,
+      activePositionIndex: 0,
+      direction: '',
+      pnlText: '+$0.00',
+      entry: '',
+      positionDetail: '',
+      positionMarginAmount: 10,
+      notice: '',
+      actionNotice: '',
+      confirmingReset: false,
+      orderMargin: 500,
+      orderLeverage: 20,
+      orderSide: '',
+      orderSummary: '',
+      confirmingOrder: false,
+      timer: null,
+      timerGeneration: 0,
+      foreground: false,
+      destroyed: false,
+      storageAdapter: null,
+      loading: false,
+      storageError: ''
+    },
+    async onInit() {
+      this.storageAdapter = storage.create(storage.velaBackend(platformStorage), game.validateSnapshot)
+      return this.retryLoad()
+    },
+    async retryLoad() {
+      if (this.destroyed || this.loading || this.state || !this.storageAdapter) return
+      this.loading = true
+      this.screen = 'loading'
+      var loaded = await this.storageAdapter.load()
+      if (this.destroyed) return
+      this.loading = false
+      if (!loaded.ok) {
+        this.storageError = '本地存档读取失败，未覆盖：' + loaded.error
+        this.notice = this.storageError
+        this.screen = 'loadError'
+        return
+      }
+      var appliedAt = Date.now()
+      if (loaded.value) this.state = game.loadChallengeProgress(game.restore(loaded.value), localDateKey(appliedAt))
+      else this.state = game.loadChallengeProgress(game.newGame({ nowMs: appliedAt, seed: random.freshSeed(appliedAt) }), localDateKey(appliedAt))
+      this.storageError = ''
+      this.screen = 'home'
+      this.playbackActive = !!this.state.battle.playing && this.state.mode === 'battle' && !this.state.pendingRisk
+      this.battlePeriod = this.state.battle.period || 'day'
+      this.sync()
+      if (this.foreground) this.startTicks()
+    },
+    onShow() {
+      this.startTicks()
+    },
+    onHide() {
+      this.stopTicks()
+    },
+    onDestroy() {
+      this.destroyed = true
+      this.stopTicks()
+    },
+    startTicks() {
+      if (this.destroyed) return
+      this.foreground = true
+      if (!this.state) return
+      if (this.timer !== null) return
+      var generation = ++this.timerGeneration
+      this.timer = setInterval(function () {
+        if (!this.foreground || generation !== this.timerGeneration) return
+        var now = Date.now()
+        this.state = game.tick(this.state, this.state.timePhase + (this.state.tickCount + 1) * 1500, undefined, now)
+        if (this.state.mode === 'battle') {
+          if (this.playbackActive) {
+            this.state = game.stepBattle(this.state, now)
+            if (this.state.battle.index >= this.state.battle.rows.length - 1 || this.state.pendingRisk) this.playbackActive = false
+          }
+        }
+        this.sync()
+      }.bind(this), 1500)
+    },
+    stopTicks() {
+      this.foreground = false
+      this.timerGeneration += 1
+      if (this.timer !== null) {
+        clearInterval(this.timer)
+        this.timer = null
+      }
+    },
+    sync() {
+      if (!this.state) return
+      if (this.state.pendingRisk || this.state.mode !== 'battle') this.playbackActive = false
+      if (this.state.battle.selectedId) {
+        this.state.battle.playing = this.playbackActive
+        this.state.battle.period = this.battlePeriod
+      }
+      var account = this.state.accounts[this.state.mode]
+      this.positionCount = account.positions.length
+      this.positionItems = account.positions.map(function (item, index) { return { label: (index + 1) + ' · ' + item.pair + ' · ' + (item.side === 'long' ? '做多' : '做空') } })
+      this.hasMultiplePositions = this.positionCount > 1
+      if (this.activePositionIndex >= this.positionCount) this.activePositionIndex = Math.max(0, this.positionCount - 1)
+      var position = account.positions[this.activePositionIndex]
+      this.positionIndex = this.positionCount ? this.activePositionIndex + 1 : 0
+      var value = position ? game.pnl(this.state, position.id) : 0
+      this.pair = this.state.selectedPair
+      var marketName = this.state.mode === 'challenge' ? 'challengeSim' : 'sim'
+      var pairState = this.state.markets[marketName].pairs[this.pair]
+      this.quote = price(game.currentPrice(this.state, this.pair), this.pair)
+      this.cash = money(account.cash)
+      this.equityValue = money(game.accountEquity(this.state))
+      this.debt = money(account.debt)
+      this.margin = money(account.cash)
+      this.chart = chart.makeChart(this.state.mode === 'battle' ? battles.aggregate(this.state.battle.selectedId, this.battlePeriod, this.state.battle.index) : pairState.history)
+      this.chartBars = this.chart.split('').map(function (bar) { return { css: 'bar bar-' + ('▁▂▃▄▅▆▇█'.indexOf(bar) + 1) } })
+      this.battleDate = this.state.mode === 'battle' ? this.state.battle.rows[this.state.battle.index].date : ''
+      this.battleLastIndex = this.state.mode === 'battle' ? this.state.battle.rows.length - 1 : 0
+      this.battleNews = this.state.mode === 'battle' && this.state.newsEnabled !== false ? (this.state.battle.news || []).map(function (item) { return item.date + ' · ' + item.label }).join('\n') : ''
+      this.playbackLabel = this.playbackActive ? '暂停' : '播放'
+      this.hasPosition = !!position
+      this.direction = position ? (position.side === 'long' ? '做多' : '做空') : ''
+      this.leverage = position ? '杠杆 ' + position.leverage + '×' : ''
+      this.pnlText = (value >= 0 ? '+' : '−') + '$' + money(Math.abs(value))
+      this.entry = position ? price(position.entry, position.pair) : ''
+      this.positionDetail = position ? position.pair + ' · ' + this.direction + '\n保证金 $' + money(position.margin) + ' · 杠杆 ' + position.leverage + '×\n虚拟盈亏 ' + this.pnlText + '\n开仓费用 $' + money(position.notional * (0.00005 + position.leverage * 0.000005)) : '暂无持仓'
+      this.notice = this.storageError || this.state.notice || this.actionNotice || ''
+      this.mode = this.state.mode
+      this.challengeActive = this.state.challenge.active
+      this.challengeAttempts = this.state.challenge.attempts
+      this.riskVisible = !!this.state.pendingRisk
+      this.suggestedAmount = this.state.pendingRisk ? money(this.state.pendingRisk.suggestedAmount) : '1.00'
+      if (this.state.pendingRisk && this.riskPositionId !== this.state.pendingRisk.positionId) this.repairAmount = this.state.pendingRisk.suggestedAmount
+      this.riskPositionId = this.state.pendingRisk ? this.state.pendingRisk.positionId : null
+      this.modeLabel = this.state.mode === 'challenge' ? '模式 · 挑战' : this.state.mode === 'battle' ? '模式 · 事件回放' : '模式 · 模拟'
+      this.newsToggleLabel = this.state.newsEnabled === false ? '显示新闻' : '隐藏新闻'
+      this.newsFrequencyLabel = '新闻频率 · ' + (this.state.newsFrequency === 'low' ? '低' : this.state.newsFrequency === 'high' ? '高' : '中')
+      this.latestNews = this.state.newsEnabled === false || !this.state.newsFeed.length ? '' : this.state.newsFeed[0].text
+      if (this.storageAdapter) this.storageAdapter.save(this.state).then(function (result) {
+        if (!result.ok) { this.storageError = '本地保存失败：' + result.error; this.notice = this.storageError }
+      }.bind(this))
+    },
+    increaseMargin() { if (this.state && !this.destroyed && !this.state.pendingRisk) this.orderMargin += 10 },
+    decreaseMargin() { if (this.state && !this.destroyed && !this.state.pendingRisk) this.orderMargin = Math.max(10, this.orderMargin - 10) },
+    increaseLeverage() { if (this.state && !this.destroyed && !this.state.pendingRisk) this.orderLeverage = Math.min(100, this.orderLeverage + 1) },
+    decreaseLeverage() { if (this.state && !this.destroyed && !this.state.pendingRisk) this.orderLeverage = Math.max(1, this.orderLeverage - 1) },
+    openLong() { this.prepareOrder('long') },
+    openShort() { this.prepareOrder('short') },
+    prepareOrder(direction) {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      var fee = this.orderMargin * this.orderLeverage * (0.00005 + this.orderLeverage * 0.000005)
+      this.orderSide = direction
+      this.orderSummary = (direction === 'long' ? '做多' : '做空') + ' · 保证金 $' + money(this.orderMargin) + ' · 费用 $' + money(fee) + ' · 现金 $' + this.cash
+      this.confirmingOrder = true
+    },
+    confirmOrder() { if (this.state && !this.destroyed && !this.state.pendingRisk && this.confirmingOrder) { this.confirmingOrder = false; this.openPosition(this.orderSide) } },
+    cancelOrder() { if (this.state && !this.destroyed && !this.state.pendingRisk) this.confirmingOrder = false },
+    increaseLoan() { if (this.state && !this.destroyed && !this.state.pendingRisk) this.loanAmount = Math.min(200000, this.loanAmount + 1000) },
+    decreaseLoan() { if (this.state && !this.destroyed && !this.state.pendingRisk) this.loanAmount = Math.max(1, this.loanAmount - 1000) },
+    changeLoanAmount(event) {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      var value = Number(event.value)
+      if (event.value !== '' && Number.isFinite(value) && value >= 0.01 && value <= 200000) this.loanAmount = value
+    },
+    borrowCash() {
+      if (!this.state || this.destroyed) return
+      try { this.state = game.borrow(this.state, this.loanAmount); this.actionNotice = '' }
+      catch (error) { this.actionNotice = '无法借入虚拟资金' }
+      this.sync()
+    },
+    repayCash() {
+      if (!this.state || this.destroyed) return
+      try { this.state = game.repay(this.state, this.loanAmount); this.actionNotice = '' }
+      catch (error) { this.actionNotice = '无法偿还虚拟欠款' }
+      this.sync()
+    },
+    openPosition(direction) {
+      if (!this.state || this.destroyed) return
+      var next = game.open(this.state, { pair: this.pair, side: direction, margin: this.orderMargin, leverage: this.orderLeverage })
+      if (next === this.state) this.actionNotice = '可用余额不足或持仓已满'
+      else {
+        this.state = next
+        this.actionNotice = ''
+      }
+      this.sync()
+    },
+    closePosition() {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      var account = this.state.accounts[this.state.mode]
+      this.state = account.positions.length ? game.close(this.state, account.positions[this.activePositionIndex].id, Date.now()) : this.state
+      this.sync()
+      this.activePositionIndex = Math.max(0, this.activePositionIndex - 1)
+      this.actionNotice = ''
+      this.sync()
+    },
+    nextPosition() {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      if (this.positionCount > 1) this.activePositionIndex = (this.activePositionIndex + 1) % this.positionCount
+      this.sync()
+    },
+    selectMode() {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      if (this.state.mode === 'sim') {
+        this.state = { ...this.state, mode: 'challenge' }
+        this.screen = 'challengeLobby'
+      } else if (this.state.mode === 'challenge') {
+        this.state = game.selectBattle(this.state, this.state.battle.selectedId || 'franc-2015', true)
+        this.screen = 'home'
+      } else { this.state = { ...this.state, mode: 'sim' }; this.screen = 'home' }
+      this.sync()
+    },
+    startChallenge() {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      var now = Date.now()
+      var date = localDateKey(now)
+      var resuming = this.state.challenge.active
+      if (!resuming && this.state.challenge.dateKey === date && this.state.challenge.attempts >= 3) {
+        this.actionNotice = '今日挑战次数已用完'
+        this.sync()
+        return
+      }
+      try { this.state = game.startChallenge(this.state, date, resuming ? this.state.rng : random.freshSeed(now), now); this.actionNotice = ''; this.screen = 'home' }
+      catch (error) { this.actionNotice = '今日挑战次数已用完' }
+      this.sync()
+    },
+    nextPair() {
+      if (!this.state || this.destroyed || this.state.pendingRisk || this.state.mode === 'battle') return
+      var index = game.PAIRS.findIndex(function (item) { return item[0] === this.pair }.bind(this))
+      this.pair = game.PAIRS[(index + 1) % game.PAIRS.length][0]
+      this.state = { ...this.state, selectedPair: this.pair }
+      this.sync()
+    },
+    openScreen() {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      var screens = ['positions', 'records', 'tutorial', 'achievements', 'settings']
+      var index = screens.indexOf(this.screen)
+      this.screen = screens[(index + 1) % screens.length]
+      var text = { positions: '持仓明细 · 逐项查看虚拟盈亏', records: '本地记录 · 不上传、不排名', tutorial: '保证金、杠杆、手续费与风险均为虚拟机制', achievements: '离线本地成就', settings: '设置 · 新运行与重置' }
+      this.screenLabel = text[this.screen]
+      this.screenBody = text[this.screen]
+    },
+    showPositions() { if (!this.state || this.destroyed || this.state.pendingRisk) return; this.screen = 'positions'; this.screenLabel = '持仓明细'; this.sync() },
+    selectPosition(index) {
+      if (!this.state || this.destroyed || this.state.pendingRisk || !Number.isInteger(index) || index < 0 || index >= this.positionCount) return
+      this.activePositionIndex = index
+      this.screen = 'positionDetail'
+      this.sync()
+    },
+    backToPositions() { if (this.state && !this.destroyed && !this.state.pendingRisk) this.screen = 'positions' },
+    changePositionMargin(event) {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      var amount = Number(event.value)
+      if (event.value !== '' && Number.isFinite(amount) && amount >= 1) this.positionMarginAmount = amount
+    },
+    addPositionMargin() {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      var position = this.state.accounts[this.state.mode].positions[this.activePositionIndex]
+      if (!position) return
+      try { this.state = game.addMargin(this.state, position.id, this.positionMarginAmount, Date.now()); this.actionNotice = '' }
+      catch (error) { this.actionNotice = '追加失败：现金不足或金额无效' }
+      this.sync()
+    },
+    showRecords() {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      this.screen = 'records'
+      this.screenLabel = '本地记录'
+      var outcomes = this.state.challenge.results.map(function (item) { return { date: item.date, label: item.date + ' · 挑战 · 虚拟盈亏 $' + money(item.profit) + ' · 分数 ' + item.score } })
+      var trades = this.state.accounts[this.state.mode].records.map(function (item) { return { date: item.date || '', label: (item.date || '日期未知') + ' · ' + item.pair + ' · ' + (item.side === 'long' ? '做多' : '做空') + (item.liquidation ? ' · 强平' : ' · 平仓') + ' · 虚拟盈亏 $' + money(item.pnl) } })
+      var ascending = this.recordAscending
+      this.recordItems = outcomes.concat(trades).sort(function (a, b) { return ascending ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date) })
+      this.screenBody = '仅本地记录，不排名\n' + this.recordItems.map(function (item) { return item.label }).join('\n')
+    },
+    toggleRecordSort() { if (this.state && !this.destroyed && !this.state.pendingRisk) { this.recordAscending = !this.recordAscending; this.showRecords() } },
+    showTutorial() {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      this.screen = 'tutorial'
+      this.tutorialItems = [
+        { label: '离线体验：所有价格与资金均为虚拟，事件序列是模拟而非历史价格。' },
+        { label: '开仓：选择品种与方向，设置保证金和杠杆，确认时查看手续费和可用现金。' },
+        { label: '盈亏：保证金乘杠杆得到虚拟敞口；价格变化按方向影响盈亏，平仓结算。' },
+        { label: '风险：亏损达到提示线时暂停；可用现金补充保证金或暂不修复，严重亏损可能强平。' },
+        { label: '借款：模拟和事件模式可借虚拟资金，利息随时间增加；可用现金偿还。' },
+        { label: '挑战：每日最多开始三次，最多五个持仓，不可借款；结束后结果仅保存在本地。' },
+        { label: '回放与保存：事件可逐日或定位浏览；返回不会重置，重置需确认且仅作用当前模式。' }
+      ]
+    },
+    showAchievements() {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      this.screen = 'achievements'
+      this.screenLabel = '本地成就'
+      var definitions = [
+        ['equity-100k', '虚拟权益收益达到 $100000'],
+        ['near-high-long', '接近近期高点时做多'],
+        ['borrowed-repair-liquidated', '借款补仓后该仓位被强平'],
+        ['long-loss-180s', '同一仓位累计亏损 180 秒或回放 15 日'],
+        ['refused-risk-liquidated', '拒绝风险修复后该仓位被强平'],
+        ['franc-date', '瑞郎事件逐日走到 2015-01-15'],
+        ['first-liquidation', '首次虚拟强平'],
+        ['large-loan', '借入至少 $100000 虚拟资金'],
+        ['equity-1m', '虚拟权益收益达到 $1000000'],
+        ['profitable-close', '首次盈利平仓，不含强平'],
+        ['equity-minus-100k', '虚拟权益亏损达到 $100000']
+      ]
+      var unlocked = this.state.achievements
+      this.achievementItems = definitions.map(function (item, index) { return { label: (index + 1) + ' · ' + (unlocked[item[0]] ? '已解锁' : '未解锁'), detail: (unlocked[item[0]] ? '已解锁 · ' : '未解锁 · ') + item[1] } })
+      this.screenBody = this.achievementItems.map(function (item) { return item.detail }).join('\n')
+    },
+    selectAchievement(index) {
+      if (!this.state || this.destroyed || this.state.pendingRisk || !Number.isInteger(index) || !this.achievementItems[index]) return
+      this.screen = 'achievementDetail'
+      this.screenBody = this.achievementItems[index].detail
+    },
+    backToAchievements() { if (this.state && !this.destroyed && !this.state.pendingRisk) this.showAchievements() },
+    showSettings() { if (!this.state || this.destroyed || this.state.pendingRisk) return; this.screen = 'settings'; this.screenLabel = '模式设置'; this.screenBody = '品种：' + this.pair + ' · 挑战模式禁止借款 · 保存使用本地存储' },
+    toggleNews() { if (!this.state || this.destroyed) return; this.state = game.setNewsSettings(this.state, { enabled: this.state.newsEnabled === false }); this.sync() },
+    cycleNewsFrequency() {
+      if (!this.state || this.destroyed) return
+      var frequencies = ['low', 'mid', 'high']
+      this.state = game.setNewsSettings(this.state, { frequency: frequencies[(frequencies.indexOf(this.state.newsFrequency) + 1) % frequencies.length] })
+      this.sync()
+    },
+    nextBattle() {
+      if (this.state && !this.destroyed && !this.state.pendingRisk) this.screen = 'battlePicker'
+    },
+    pickFranc() { this.pickBattle('franc-2015') },
+    pickBrexit() { this.pickBattle('brexit-2016') },
+    pickEuro() { this.pickBattle('euro-2022') },
+    pickYen() { this.pickBattle('yen-2022') },
+    pickBattle(id) {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      var next = game.selectBattle(this.state, id, false)
+      if (next === this.state) { this.actionNotice = '请先平掉事件持仓'; this.sync(); return }
+      this.state = next
+      this.screen = 'home'
+      this.sync()
+    },
+    goHome() { if (!this.state || this.destroyed || this.state.pendingRisk) return; this.screen = 'home'; this.screenBody = ''; this.screenLabel = '持仓 / 记录 / 教程' },
+    stepReplay() { if (!this.state || this.destroyed) return; this.state = game.stepBattle(this.state, Date.now()); this.sync() },
+    seekForward() { if (!this.state || this.destroyed) return; this.state = game.seekBattle(this.state, this.state.battle.index + 7, Date.now()); this.sync() },
+    seekBackward() { if (!this.state || this.destroyed) return; this.state = game.seekBattle(this.state, this.state.battle.index - 7, Date.now()); this.sync() },
+    changeBattleIndex(event) {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      var value = Number(event.value)
+      if (event.value !== '' && Number.isInteger(value) && value >= 0 && value <= this.battleLastIndex) this.battleTarget = value
+    },
+    seekBattleIndex() { if (!this.state || this.destroyed) return; this.state = game.seekBattle(this.state, this.battleTarget, Date.now()); this.sync() },
+    togglePlayback() { if (this.state && !this.destroyed && !this.state.pendingRisk) { this.playbackActive = !this.playbackActive; this.sync() } },
+    setDay() { if (this.state && !this.destroyed && !this.state.pendingRisk) { this.battlePeriod = 'day'; this.sync() } },
+    setWeek() { if (this.state && !this.destroyed && !this.state.pendingRisk) { this.battlePeriod = 'week'; this.sync() } },
+    setMonth() { if (this.state && !this.destroyed && !this.state.pendingRisk) { this.battlePeriod = 'month'; this.sync() } },
+    repairCash() { this.resolveRepair('cash') },
+    repairBorrow() { this.resolveRepair('borrow') },
+    increaseRepair() { if (this.state && !this.destroyed && this.state.pendingRisk) this.repairAmount += 1 },
+    decreaseRepair() { if (this.state && !this.destroyed && this.state.pendingRisk) this.repairAmount = Math.max(1, this.repairAmount - 1) },
+    changeRepairAmount(event) {
+      if (!this.state || this.destroyed || !this.state.pendingRisk) return
+      var value = Number(event.value)
+      if (event.value !== '' && Number.isFinite(value) && value >= 1) this.repairAmount = value
+    },
+    dismissRisk() { if (!this.state || this.destroyed) return; this.state = game.resolveRisk(this.state, { action: 'dismiss' }, Date.now()); this.sync() },
+    resolveRepair(action) {
+      if (!this.state || this.destroyed) return
+      try { this.state = game.resolveRisk(this.state, { action: action, amount: Number(this.repairAmount) }, Date.now()); this.actionNotice = '' }
+      catch (error) { this.actionNotice = '修复失败：可用余额或借款额度不足' }
+      this.sync()
+    },
+    retireChallenge() {
+      if (!this.state || this.destroyed) return
+      var date = this.state.challenge.dateKey
+      this.state = game.retireChallenge(this.state, date, Date.now())
+      this.sync()
+    },
+    askReset() {
+      if (!this.state || this.destroyed || this.state.pendingRisk) return
+      if (this.state.mode === 'challenge' && this.state.challenge.active) { this.actionNotice = '挑战进行中，不能重置'; this.sync(); return }
+      this.confirmingReset = true
+    },
+    cancelReset() { if (this.state && !this.destroyed && !this.state.pendingRisk) this.confirmingReset = false },
+    confirmReset() {
+      if (!this.state || this.destroyed || this.state.pendingRisk || !this.confirmingReset) return
+      var wasBattle = this.state.mode === 'battle'
+      this.state = game.resetMode(this.state, this.state.mode, random.freshSeed(Date.now()), Date.now())
+      this.screen = wasBattle ? 'battlePicker' : 'home'
+      this.confirmingReset = false
+      this.actionNotice = ''
+      this.sync()
+    }
+  }
+</script>
