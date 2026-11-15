@@ -31,6 +31,7 @@ The W47/W48 challenge-rollover source criteria (same-session midnight preservati
 | 1 | `a8daaae6ee216555d7a99a5666221bcdf57febe1` — `docs: recovery import of FX gameplay specs and plan` | Both specs and plans; this recovery note. |
 | 2 | `fc7e3c93dfdab89cead8be2e798677b4d052339a` — `chore: recovery import of Vela app scaffold` | `.gitignore`, package files, app/config/icon. |
 | 3 | `2578e1cbf88353f84f2240a55cb68f3e4c52ac89` — `feat: recovery import of offline gameplay engine` | `random.js`, `game.js`, `battles.js`, `chart.js`, `game.test.cjs`, `chart.test.cjs`; `node --test tests/game.test.cjs tests/chart.test.cjs`: 113 passed, 0 failed. |
+| 4 | `a4092c8da2e006ca39fe18f28069081fda5e6b72` — `feat: recovery import of Band 10 gameplay UI` | `index.ux`, `layout.test.cjs`; `node --test tests/layout.test.cjs`: 16 passed, 0 failed. |
 
 **Git checkpoint recovery map (reconstructed from actual work log; 2026-11-15):** These are logical, independently testable task/checkpoint boundaries derived from Tasks 1–6 and W37 evidence—not historical commits or reconstructed diffs. Suggested narrow path allowlists and verification evidence:
 
