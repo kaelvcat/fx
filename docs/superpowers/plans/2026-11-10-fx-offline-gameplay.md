@@ -10,7 +10,17 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-10-fx-offline-gameplay-design.md`; baseline: `docs/superpowers/specs/2026-11-09-vela-fx-capsule-design.md` (gameplay superseded where specified).
 
-### CURRENT STATUS — W53 post-Build PASS; native/runtime acceptance blocked; 2026-11-15
+### Runtime checkpoint — official Vela development images, 2026-12-06
+
+**Overall acceptance remains open.** The original API 3 package installed and reached `Page ready` in isolated `vela-watch-5.0` development guests. At both 1280×720 and 212×520, the sampled original-package framebuffers were all zero. The 212×520 geometry was verified from the guest framebuffer after setting `-window-size 212x520`.
+
+At 212×520, two diagnostic packages with the same application identity differed by one `.heading` declaration. With `min-height: 122px`, four framebuffer captures were all zero. With `height: 122px`, the quote and chart appeared. The broader fixed-height control also displayed navigation. After the emulator accepted a tap on the pair selector, the app still displayed EUR/USD. The Watch 4 development image produced neither an install success response nor an installed FX manifest.
+
+The unmodified package restored an exact no-position market snapshot across processes on the Watch 5 development image. Its first snapshot after restart matched tick 3 from the preceding run. Tick 4 was the last write request seen before exit, and its completion was unconfirmed. A separate run observed a synthetic news item at tick 8 on medium frequency. Trading, touch navigation, and cross-frequency timing remain unverified on the official path. The package and product UI were preserved.
+
+Evidence was independently checked against package hashes, guest markers, framebuffer bytes, and saved snapshots. The external evidence root is `external-evidence`. See `A/REPORT.md` and `A/isolated-watch5/{run-original-window-212x520,run-identity-window-212x520,run-heading-height-212x520,run-height-console-events-212x520,run-watch4-install-inspect,original-cold-cycle-evidence,run-original-news}.log`.
+
+### Historical source status — W53 post-Build PASS; 2026-11-15
 
 This section supersedes current status claims, not dated evidence, in the historical checkpoints below. W39 returned REVISE (2 MAJOR, 1 MINOR); its documented replay OHLC, challenge lobby, and retirement operation-date fixes remain bounded source evidence. W40's 2026-11-14 replay formula review returned **PASS_STANDARD, 0 findings**; W41 and W43 returned **REVISE (1 MAJOR)**; W44 amended §9; W45 returned **REVISE (1 MAJOR)**; and W47 made the resulting Spec/Plan-only revision. W48's fresh independent pre-Build review of W47 returned **PASS_STANDARD, 0 findings**, dated 2026-11-15, `review_round: 1/3`. W51 completed the approved challenge-rollover Build/Fix/Retest. W53's fresh independent two-pass post-Build audit returned **PASS_STANDARD, 0 BLOCKER/MAJOR/MINOR**, dated 2026-11-15, `review_round: 2/3`.
 
